@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>RAG Chatbot - Semantic QA Engine</title>
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <!-- Marked for Markdown Parsing -->
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <!-- Custom CSS -->
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-container">
+    
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="sidebar-header">
+        <div class="logo-area">
+          <div class="logo-icon">
+            <i data-lucide="bot" class="logo-svg"></i>
+          </div>
+          <div>
+            <h1>RAG Chatbot</h1>
+            <span class="subtitle">Semantic Knowledge Engine</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Settings Panel -->
+      <section class="sidebar-section">
+        <div class="section-title">
+          <i data-lucide="settings"></i>
+          <h2>Configuration</h2>
+        </div>
+        <div class="settings-card card">
+          <div class="form-group">
+            <label for="apiProvider">API Provider</label>
+            <select id="apiProvider" class="form-select">
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="apiKey" id="keyLabel">Gemini API Key</label>
+            <div class="password-wrapper">
+              <input type="password" id="apiKey" placeholder="Enter API Key..." autocomplete="off">
+              <button type="button" id="toggleApiKeyBtn" class="icon-btn" title="Toggle Visibility">
+                <i data-lucide="eye" id="eyeIcon"></i>
+              </button>
+            </div>
+            <p class="input-help">Stored locally in your browser. Or set in backend <code>.env</code> file.</p>
+          </div>
+          <button id="saveSettingsBtn" class="btn btn-secondary">
+            <i data-lucide="save"></i> Save Settings
+          </button>
+          <div id="settingsStatus" class="status-msg hide"></div>
+        </div>
+      </section>
+
+      <!-- Document Management -->
+      <section class="sidebar-section flex-grow">
+        <div class="section-title">
+          <i data-lucide="files"></i>
+          <h2>Documents</h2>
+        </div>
+        
+        <!-- Upload Dropzone -->
+        <div class="upload-zone card" id="uploadZone">
+          <i data-lucide="upload-cloud" class="upload-icon"></i>
+          <p class="upload-text">Drag & drop files here, or <span>browse</span></p>
+          <p class="upload-limits">Supports TXT, MD, PDF, PNG, JPG, JPEG, WEBP</p>
+          <input type="file" id="fileInput" class="hide" accept=".txt,.md,.pdf,.png,.jpg,.jpeg,.webp" multiple>
+        </div>
+
+        <div id="uploadProgressContainer" class="hide">
+          <div class="progress-bar-wrapper">
+            <div class="progress-info">
+              <span id="uploadingFileName">Uploading document...</span>
+              <span id="uploadingPercent">0%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" id="uploadProgressBar"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Document List -->
+        <div class="doc-list-wrapper">
+          <div class="doc-header">
+            <h3>Ingested Files</h3>
+            <button id="clearAllDocsBtn" class="text-btn danger hide" title="Clear All Documents">
+              <i data-lucide="trash-2"></i> Clear Index
+            </button>
+          </div>
+          <div id="documentList" class="doc-list">
+            <!-- Dynamic elements loaded via js -->
+            <div class="empty-state">
+              <i data-lucide="folder-open"></i>
+              <p>No documents uploaded yet. Add files to enable context retrieval.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <footer class="sidebar-footer">
+        <div class="connection-badge">
+          <div class="badge-dot pulse" id="connectionDot"></div>
+          <span id="connectionText">Connecting to backend...</span>
+        </div>
+      </footer>
+    </aside>
+
+    <!-- Main Chat Content -->
+    <main class="chat-area">
+      <!-- Chat Header -->
+      <header class="chat-header">
+        <div class="header-info">
+          <h2>Semantic Assistant</h2>
+          <div class="header-status">
+            <span id="modelIndicator" class="badge">gemini-2.5-flash</span>
+            <span id="docCountBadge" class="badge secondary">0 documents</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <div class="top-k-container">
+            <label for="topKSlider">Context Chunks (K): <span id="topKValue">4</span></label>
+            <input type="range" id="topKSlider" min="1" max="10" value="4" class="slider">
+          </div>
+        </div>
+      </header>
+
+      <!-- Chat Output Log -->
+      <div class="chat-log" id="chatLog">
+        <!-- Initial Welcome Screen -->
+        <div class="welcome-container" id="welcomeContainer">
+          <div class="welcome-card card">
+            <i data-lucide="sparkles" class="welcome-icon"></i>
+            <h2>Welcome to RAG Chatbot!</h2>
+            <p>This system lets you upload text files, markdown articles, or PDFs, chunks them, computes high-dimensional embeddings, and answers queries based on their contents.</p>
+            
+            <div class="welcome-steps">
+              <div class="step-card">
+                <span class="step-num">1</span>
+                <h3>Setup API Key</h3>
+                <p>Input your Gemini API Key in the settings panel to enable embeddings and answers.</p>
+              </div>
+              <div class="step-card">
+                <span class="step-num">2</span>
+                <h3>Upload Docs</h3>
+                <p>Drag and drop text, markdown, or PDF documents into the sidebar to index them.</p>
+              </div>
+              <div class="step-card">
+                <span class="step-num">3</span>
+                <h3>Ask Questions</h3>
+                <p>Type queries. The bot will search documents for answers and cite specific parts.</p>
+              </div>
+            </div>
+
+            <div class="quick-starts">
+              <h4>Quick Start Suggestions</h4>
+              <div class="quick-grid">
+                <button class="quick-btn" data-query="Can you summarize the uploaded files?">Summarize the uploaded documents</button>
+                <button class="quick-btn" data-query="What are the key points in the text?">What are the key points?</button>
+              </div>
+            </div>
+          </div>
+        </div>
+        
+        <!-- Chat bubbles will go here -->
+      </div>
+
+      <!-- Chat Input Area -->
+      <div class="chat-input-wrapper">
+        <form class="chat-form" id="chatForm">
+          <div class="input-container">
+            <textarea id="chatInput" placeholder="Ask a question about your documents..." rows="1" required></textarea>
+            <button type="submit" id="sendBtn" class="btn btn-primary" title="Send Message">
+              <i data-lucide="send"></i>
+            </button>
+          </div>
+        </form>
+        <p class="footer-note">The assistant answers using your documents, displaying sources below the response.</p>
+      </div>
+
+    </main>
+
+  </div>
+
+  <!-- Custom Javascript -->
+  <script src="app.js"></script>
+</body>
+</html>

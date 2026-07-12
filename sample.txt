@@ -1,0 +1,10 @@
+Retrieval-Augmented Generation (RAG) is an AI framework for retrieving facts from an external knowledge base to ground Large Language Models (LLMs) on the most accurate, up-to-date information.
+
+By grounding an LLM on external sources, RAG helps reduce hallucinations, provides source attribution (citations), and allows the model to answer queries using private or domain-specific data without retraining.
+
+The typical RAG pipeline contains:
+1. Ingestion: Reading and splitting documents into text chunks.
+2. Embedding: Converting chunks into high-dimensional vector representations.
+3. Indexing: Storing vectors in a vector database.
+4. Retrieval: Querying the database to fetch chunks most similar to a user question.
+5. Generation: Prompting the LLM with both the user query and the retrieved context chunks.
